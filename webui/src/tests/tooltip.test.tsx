@@ -38,6 +38,22 @@ it("delays the first hover, skips the wait on a quick switch, and resets after a
   expect(screen.getByRole("tooltip")).toHaveTextContent("First help");
 });
 
+it("moves an open hint to the adjacent trigger without leaving a stale hint", () => {
+  vi.useFakeTimers();
+  render(<Hints />);
+  const first = screen.getByRole("button", { name: "First" });
+  const second = screen.getByRole("button", { name: "Second" });
+  const mouse = { pointerType: "mouse" };
+  fireEvent.pointerMove(first, mouse);
+  act(() => vi.advanceTimersByTime(900));
+  expect(screen.getByRole("tooltip")).toHaveTextContent("First help");
+  fireEvent.pointerLeave(first, { ...mouse, clientX: 10, clientY: 10 });
+  fireEvent.pointerEnter(second, mouse);
+  fireEvent.pointerMove(second, mouse);
+  expect(screen.queryByText("First help")).not.toBeInTheDocument();
+  expect(screen.getByRole("tooltip")).toHaveTextContent("Second help");
+});
+
 it("shows keyboard focus help immediately", () => {
   render(<Hints />);
   fireEvent.focus(screen.getByRole("button", { name: "First" }));
