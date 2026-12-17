@@ -129,7 +129,9 @@ def ssh_arguments(profile: RemoteProfile, known_hosts: Path | None = None) -> li
         # Never fall back to a user's unrelated identity or agent for this grant.
         args.extend(["-o", "IdentitiesOnly=yes", "-o", "IdentityAgent=none"])
     if known_hosts and known_hosts.is_file():
-        args.extend(["-o", f"UserKnownHostsFile={known_hosts}", "-o", "GlobalKnownHostsFile=none",
+        # OpenSSH splits an unquoted option value on whitespace (macOS data dirs have spaces).
+        pinned = str(known_hosts).replace("\\", "\\\\").replace('"', '\\"')
+        args.extend(["-o", f'UserKnownHostsFile="{pinned}"', "-o", "GlobalKnownHostsFile=none",
                      "-o", "HostKeyAlias=nanobot-remote", "-o", "HostKeyAlgorithms=ssh-ed25519",
                      "-o", "UpdateHostKeys=no"])
     return args

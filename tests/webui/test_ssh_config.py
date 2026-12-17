@@ -126,6 +126,17 @@ def test_discover_hosts_errors_validation_and_limits(tmp_path, monkeypatch):
             discover_hosts(path)
 
 
+def test_pinned_known_hosts_path_with_space_is_quoted_for_ssh(tmp_path):
+    # macOS data dirs contain spaces; an unquoted -o value is split by OpenSSH.
+    known = tmp_path / "Application Support" / "known_hosts"
+    known.parent.mkdir()
+    known.write_text("nanobot-remote ssh-ed25519 AAAA\n")
+    args = ssh_arguments(RemoteProfile(name="Test", host="example-test"), known)
+    options = [args[i + 1] for i, arg in enumerate(args[:-1]) if arg == "-o"]
+    pinned = [option for option in options if option.startswith("UserKnownHostsFile=")]
+    assert pinned == [f'UserKnownHostsFile="{known}"']
+
+
 def test_system_ssh_inherits_config_port_user_and_identity(ssh_home):
     config = ssh_home / "config"
     config.write_text(
